@@ -23,6 +23,47 @@ def normalize(text: str) -> str:
     return re.sub(r"[^a-z0-9 ]+", " ", text.lower()).strip()
 
 
+def resolve_input_device(settings: dict) -> int | None:
+    """Resolve a stable device-name substring to the current PortAudio index."""
+    device_name = settings.get("device_name")
+    if not device_name:
+        return settings.get("device")
+
+    wanted = str(device_name).strip().casefold()
+    if not wanted:
+        return settings.get("device")
+
+    devices = sd.query_devices()
+    matches = [
+        (index, device)
+        for index, device in enumerate(devices)
+        if device.get("max_input_channels", 0) > 0
+        and wanted in device.get("name", "").casefold()
+    ]
+    if not matches:
+        available = [
+            f"{index}: {device['name']}"
+            for index, device in enumerate(devices)
+            if device.get("max_input_channels", 0) > 0
+        ]
+        raise RuntimeError(
+            f"No input device name contains {device_name!r}. "
+            f"Available input devices: {', '.join(available) or 'none'}"
+        )
+
+    if len(matches) > 1:
+        LOG.warning(
+            "Microphone name %r matched multiple devices; using first match: %s. "
+            "Use a more specific device_name to select another.",
+            device_name,
+            matches[0][1]["name"],
+        )
+    index, selected = matches[0]
+    LOG.info("Selected microphone: %s (current PortAudio index %d)",
+             selected["name"], index)
+    return index
+
+
 class VoiceDaemon:
     def __init__(self, settings_path: str, commands_path: str):
         self.settings = yaml.safe_load(Path(settings_path).read_text())
@@ -112,7 +153,7 @@ class VoiceDaemon:
         self.dispatcher.dispatch(phrase)
 
     def run(self):
-        device = self.settings.get("device")
+        device = resolve_input_device(self.settings)
         LOG.info("Voice-i3 listening; wake phrase: %s",
                  self.wake_word if self.wake_enabled else "disabled")
         with sd.RawInputStream(
