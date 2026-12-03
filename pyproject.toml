@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-i3"
+version = "0.1.0"
+description = "Offline voice-first desktop control for the i3 window manager"
+requires-python = ">=3.10"
+dependencies = ["vosk>=0.3.45", "sounddevice>=0.4.6", "PyYAML>=6.0"]
+
+[project.scripts]
+voice-i3 = "voice_i3.daemon:main"
+
+[tool.setuptools.packages.find]
+include = ["voice_i3*"]
