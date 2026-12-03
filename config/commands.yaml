@@ -3,7 +3,7 @@ commands:
     phrases: ["help", "what can i say", "show commands"]
     action:
       type: speak
-      text: "Try open terminal, open browser, workspace three, focus left, show grid, dictate, or sleep."
+      text: "Try open terminal, open browser, workspace three, focus left, show grid, dictate, press enter, or sleep."
   open_terminal:
     phrases: ["open terminal", "start terminal", "launch terminal"]
     action: {type: launch, command: ["x-terminal-emulator"]}
@@ -86,6 +86,27 @@ commands:
   pointer_down:
     phrases: ["pointer down", "mouse down"]
     action: {type: pointer, operation: move, dx: 0, dy: 80}
+  press_enter:
+    phrases: ["press enter", "hit enter", "press return", "hit return", "enter"]
+    action: {type: key, key: "Return"}
+  press_escape:
+    phrases: ["press escape", "press esc", "hit escape"]
+    action: {type: key, key: "Escape"}
+  press_tab:
+    phrases: ["press tab", "hit tab"]
+    action: {type: key, key: "Tab"}
+  press_backspace:
+    phrases: ["press backspace", "press back space", "hit backspace"]
+    action: {type: key, key: "BackSpace"}
+  press_delete:
+    phrases: ["press delete", "hit delete"]
+    action: {type: key, key: "Delete"}
+  press_control_c:
+    phrases: ["press control c", "press ctrl c", "control c", "ctrl c"]
+    action: {type: key, key: "ctrl+c"}
+  press_control_l:
+    phrases: ["press control l", "press ctrl l", "control l", "ctrl l"]
+    action: {type: key, key: "ctrl+l"}
   dictate:
     phrases: ["dictate", "start dictation", "begin dictation"]
     action: {type: mode, value: dictation}
