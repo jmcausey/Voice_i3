@@ -42,8 +42,33 @@ From the project directory inside an i3 X11 session:
 .venv/bin/voice-i3 --config config/settings.yaml --commands config/commands.yaml
 ```
 
-Use `python -m sounddevice` to list microphones. Set `device` in
-`config/settings.yaml` to a PortAudio device index if the default is wrong.
+## Microphone configuration
+
+List available input devices and their current PortAudio indices:
+
+```bash
+.venv/bin/python -m sounddevice
+```
+
+You can set a numeric `device` index, but indices may change after reboot.
+Prefer `device_name`, which selects the first input device whose name contains
+the configured text and resolves its current index at startup. For example:
+
+```yaml
+sample_rate: 48000
+device: null
+device_name: "USB Condenser Microphone: Audio"
+```
+
+Use a distinctive part of the name shown by the device listing. If multiple
+devices match, Voice-i3 logs which one it selected; make `device_name` more
+specific if needed. When `device_name` is omitted or null, the numeric
+`device` setting is used as before.
+
+Choose a sample rate supported by the microphone. Your USB microphone has
+previously reported support for 44100 and 48000 Hz; 48000 Hz is a good starting
+point. The Vosk recognizer uses the same configured sample rate as the input
+stream.
 
 ## First-use commands
 
