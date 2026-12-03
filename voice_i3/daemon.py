@@ -7,6 +7,7 @@ import queue
 import re
 import signal
 import sys
+import time
 from pathlib import Path
 
 import sounddevice as sd
@@ -48,6 +49,19 @@ class VoiceDaemon:
             self.audio_queue.put_nowait(bytes(indata))
         except queue.Full:
             LOG.warning("Audio queue full; dropping audio frame")
+
+    def _discard_audio(self):
+        """Drop buffered microphone audio so TTS cannot become a later command."""
+        discarded = 0
+        while True:
+            try:
+                self.audio_queue.get_nowait()
+                discarded += 1
+            except queue.Empty:
+                break
+        if discarded:
+            LOG.debug("Discarded %d buffered audio frames", discarded)
+        self.recognizer.Reset()
 
     def handle_text(self, raw: str):
         phrase = normalize(raw)
@@ -107,10 +121,17 @@ class VoiceDaemon:
         ):
             while self.running:
                 try:
-                    data = self.audio_queue.get(timeout=0.5)
+                    data = self.audio_queue.get(timeout=0.1)
                 except queue.Empty:
                     self.dispatcher.expire_confirmation()
                     continue
+
+                # Ignore and flush all audio captured while espeak-ng is talking,
+                # plus a short acoustic tail after playback stops.
+                if self.dispatcher.audio_suppressed:
+                    self._discard_audio()
+                    continue
+
                 if self.recognizer.AcceptWaveform(data):
                     result = json.loads(self.recognizer.Result())
                     self.handle_text(result.get("text", ""))
