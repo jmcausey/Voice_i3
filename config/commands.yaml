@@ -1,0 +1,100 @@
+commands:
+  help:
+    phrases: ["help", "what can i say", "show commands"]
+    action:
+      type: speak
+      text: "Try open terminal, open browser, workspace three, focus left, show grid, dictate, or sleep."
+  open_terminal:
+    phrases: ["open terminal", "start terminal", "launch terminal"]
+    action: {type: launch, command: ["x-terminal-emulator"]}
+  open_browser:
+    phrases: ["open browser", "start browser", "launch browser", "open firefox"]
+    action: {type: launch, command: ["firefox"]}
+  workspace_one:
+    phrases: ["workspace one", "go to one", "switch to one"]
+    action: {type: i3, command: "workspace number 1"}
+  workspace_two:
+    phrases: ["workspace two", "go to two", "switch to two"]
+    action: {type: i3, command: "workspace number 2"}
+  workspace_three:
+    phrases: ["workspace three", "go to three", "switch to three"]
+    action: {type: i3, command: "workspace number 3"}
+  workspace_four:
+    phrases: ["workspace four", "go to four", "switch to four"]
+    action: {type: i3, command: "workspace number 4"}
+  workspace_five:
+    phrases: ["workspace five", "go to five", "switch to five"]
+    action: {type: i3, command: "workspace number 5"}
+  next_workspace:
+    phrases: ["next workspace", "workspace next"]
+    action: {type: i3, command: "workspace next"}
+  previous_workspace:
+    phrases: ["previous workspace", "last workspace", "workspace back"]
+    action: {type: i3, command: "workspace prev"}
+  focus_left:
+    phrases: ["focus left", "window left"]
+    action: {type: i3, command: "focus left"}
+  focus_right:
+    phrases: ["focus right", "window right"]
+    action: {type: i3, command: "focus right"}
+  focus_up:
+    phrases: ["focus up", "window up"]
+    action: {type: i3, command: "focus up"}
+  focus_down:
+    phrases: ["focus down", "window down"]
+    action: {type: i3, command: "focus down"}
+  move_left:
+    phrases: ["move window left"]
+    action: {type: i3, command: "move left"}
+  move_right:
+    phrases: ["move window right"]
+    action: {type: i3, command: "move right"}
+  fullscreen:
+    phrases: ["fullscreen", "toggle fullscreen"]
+    action: {type: i3, command: "fullscreen toggle"}
+  close_window:
+    phrases: ["close window", "close this window"]
+    confirm: true
+    action: {type: i3, command: "kill"}
+  show_grid:
+    phrases: ["show grid", "display grid", "pointer grid"]
+    action: {type: pointer, operation: grid}
+  click:
+    phrases: ["click", "left click", "select"]
+    action: {type: pointer, operation: click}
+  right_click:
+    phrases: ["right click", "secondary click"]
+    action: {type: pointer, operation: right_click}
+  double_click:
+    phrases: ["double click"]
+    action: {type: pointer, operation: double_click}
+  scroll_up:
+    phrases: ["scroll up"]
+    action: {type: pointer, operation: scroll_up}
+  scroll_down:
+    phrases: ["scroll down"]
+    action: {type: pointer, operation: scroll_down}
+  pointer_left:
+    phrases: ["pointer left", "mouse left"]
+    action: {type: pointer, operation: move, dx: -80, dy: 0}
+  pointer_right:
+    phrases: ["pointer right", "mouse right"]
+    action: {type: pointer, operation: move, dx: 80, dy: 0}
+  pointer_up:
+    phrases: ["pointer up", "mouse up"]
+    action: {type: pointer, operation: move, dx: 0, dy: -80}
+  pointer_down:
+    phrases: ["pointer down", "mouse down"]
+    action: {type: pointer, operation: move, dx: 0, dy: 80}
+  dictate:
+    phrases: ["dictate", "start dictation", "begin dictation"]
+    action: {type: mode, value: dictation}
+  stop_dictation:
+    phrases: ["stop dictation", "end dictation", "command mode"]
+    action: {type: mode, value: command}
+  sleep:
+    phrases: ["sleep", "go to sleep", "stop listening"]
+    action: {type: mode, value: sleep}
+  wake:
+    phrases: ["wake up", "start listening"]
+    action: {type: mode, value: awake}
