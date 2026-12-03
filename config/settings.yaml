@@ -4,6 +4,8 @@ device: null
 wake_word: computer
 wake_word_enabled: true
 feedback: true
+speak_unrecognized: false
+speech_cooldown_seconds: 0.6
 grid_size: 3
 confirmation_timeout_seconds: 8
 dictation_auto_punctuation: false
