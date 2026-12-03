@@ -1,3 +1,102 @@
-# Voice_i3
-voice control layer for i3
-update
+# Voice-i3
+
+Offline, voice-first desktop control for the i3 window manager on Linux/X11.
+
+This initial release combines Vosk speech recognition, configurable YAML commands,
+i3 IPC, X11 pointer/keyboard injection, voice dictation, and a numbered screen grid.
+
+> **Scope:** targets a normal X11 i3 session. Wayland is not supported in this
+> release. Speech recognition runs locally; after installation, ordinary use
+> does not require an internet connection.
+
+## Features
+
+- Offline Vosk speech recognition and microphone capture.
+- Configurable wake phrase (default: "computer"), sleep, and wake controls.
+- i3 workspace, focus, move, fullscreen, and close-window commands.
+- Configurable application launching.
+- Voice dictation into the focused application.
+- Pointer movement, clicking, scrolling, and translucent numbered screen grid.
+- User-defined YAML commands and declarative multi-step scripts.
+- Optional spoken feedback using espeak-ng.
+- Confirmation before closing windows or executing configured scripts.
+
+## Install (Debian/Ubuntu)
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-dev python3-tk build-essential \
+  portaudio19-dev xdotool xclip x11-utils x11-xserver-utils i3 espeak-ng curl unzip
+./install.sh
+```
+
+The installer creates `.venv`, installs the Python package, and downloads the
+small English Vosk model to `models/vosk-model-small-en-us-0.15`.
+
+## Run
+
+From the project directory inside an i3 X11 session:
+
+```bash
+.venv/bin/voice-i3 --config config/settings.yaml --commands config/commands.yaml
+```
+
+Use `python -m sounddevice` to list microphones. Set `device` in
+`config/settings.yaml` to a PortAudio device index if the default is wrong.
+
+## First-use commands
+
+- "Computer help"
+- "Computer open terminal"
+- "Computer workspace three"
+- "Computer show grid", then say a number from one to nine
+- "Computer dictate", speak, then say "stop dictation"
+- "Computer sleep"; say "computer wake up" to resume
+
+With wake-word mode enabled, command phrases must be prefixed with "computer".
+Dictation remains active until stopped. Partial recognition results are ignored
+to reduce accidental actions.
+
+## Customize
+
+Edit `config/commands.yaml`. Supported action types are `i3`, `launch`,
+`type`, `pointer`, `mode`, `speak`, and `script`. Application commands
+must be argv arrays, for example `command: ["firefox"]`; shell strings are
+not executed. Add your own phrases and actions without changing the engine.
+
+## Start automatically
+
+Edit `systemd/voice-i3.service` so `WorkingDirectory` points to the project
+directory, then install it as a user service:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp systemd/voice-i3.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now voice-i3.service
+```
+
+The user service needs the graphical session's `DISPLAY` and `XAUTHORITY`.
+If it starts before those are available, start it from i3 config instead:
+
+```i3
+exec --no-startup-id /absolute/path/to/voice-i3/.venv/bin/voice-i3 --config /absolute/path/to/voice-i3/config/settings.yaml --commands /absolute/path/to/voice-i3/config/commands.yaml
+```
+
+## Troubleshooting
+
+- Microphone: run `python -m sounddevice`; check PipeWire/PulseAudio/ALSA permissions.
+- Recognition: verify model path and microphone level; try a quiet room.
+- i3 actions: verify `i3-msg -t get_workspaces` works in the same session.
+- Pointer/text input: verify `xdotool getmouselocation` works and the session is X11.
+- Grid overlay: ensure `python3-tk` is installed.
+
+## Security and limitations
+
+Commands are allowlisted in YAML; arbitrary shell execution is not provided.
+Closing windows requires spoken confirmation. Recognition can mishear, so do not
+configure destructive actions as immediate commands. A wake phrase is not
+authentication: anyone nearby may issue commands. The screen grid is a generic
+fallback; automatic semantic clicking of application controls via AT-SPI is
+not included yet. Multi-monitor grid targeting is currently limited to the
+primary X11 screen.
