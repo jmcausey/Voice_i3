@@ -1,0 +1,13 @@
+[Unit]
+Description=Voice-i3 offline desktop voice control
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/voice-i3
+ExecStart=%h/voice-i3/.venv/bin/voice-i3 --config config/settings.yaml --commands config/commands.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
