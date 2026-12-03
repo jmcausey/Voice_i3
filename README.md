@@ -16,6 +16,7 @@ i3 IPC, X11 pointer/keyboard injection, voice dictation, and a numbered screen g
 - i3 workspace, focus, move, fullscreen, and close-window commands.
 - Configurable application launching.
 - Voice dictation into the focused application.
+- Voice-triggered Enter, Escape, Tab, Backspace, Delete, Ctrl+C, and Ctrl+L keys.
 - Pointer movement, clicking, scrolling, and translucent numbered screen grid.
 - User-defined YAML commands and declarative multi-step scripts.
 - Optional spoken feedback using espeak-ng.
@@ -51,6 +52,10 @@ Use `python -m sounddevice` to list microphones. Set `device` in
 - "Computer workspace three"
 - "Computer show grid", then say a number from one to nine
 - "Computer dictate", speak, then say "stop dictation"
+- After dictation, say "Computer press enter", "Computer press escape",
+  "Computer press tab", "Computer press backspace", or "Computer press delete".
+- Say "Computer press control c" to send Ctrl+C in the focused terminal, or
+  "Computer press control l" to clear the terminal line.
 - "Computer sleep"; say "computer wake up" to resume
 
 With wake-word mode enabled, command phrases must be prefixed with "computer".
@@ -60,7 +65,8 @@ to reduce accidental actions.
 ## Customize
 
 Edit `config/commands.yaml`. Supported action types are `i3`, `launch`,
-`type`, `pointer`, `mode`, `speak`, and `script`. Application commands
+`type`, `key`, `pointer`, `mode`, `speak`, and `script`. The built-in
+keyboard action is restricted to the documented key allowlist. Application commands
 must be argv arrays, for example `command: ["firefox"]`; shell strings are
 not executed. Add your own phrases and actions without changing the engine.
 
