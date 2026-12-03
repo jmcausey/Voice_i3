@@ -11,6 +11,11 @@ LOG = logging.getLogger("voice_i3")
 
 
 class Dispatcher:
+    # Keep voice-triggered key injection limited to intentional, documented keys.
+    ALLOWED_KEYS = {
+        "Return", "Escape", "Tab", "BackSpace", "Delete", "ctrl+c", "ctrl+l",
+    }
+
     def __init__(self, settings: dict[str, Any], config: dict[str, Any]):
         self.settings = settings
         self.commands = config.get("commands", {})
@@ -143,6 +148,15 @@ class Dispatcher:
                 subprocess.Popen(command, start_new_session=True)
             elif kind == "type":
                 self.type_text(str(action.get("text", "")))
+            elif kind == "key":
+                key = str(action.get("key", ""))
+                if key not in self.ALLOWED_KEYS:
+                    raise ValueError(f"unsupported keyboard key: {key}")
+                subprocess.run(
+                    ["xdotool", "key", "--clearmodifiers", key],
+                    check=True,
+                    capture_output=True,
+                )
             elif kind == "pointer":
                 operation = action.get("operation")
                 if operation == "grid":
