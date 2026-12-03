@@ -1,0 +1,9 @@
+model_path: models/vosk-model-small-en-us-0.15
+sample_rate: 16000
+device: null
+wake_word: computer
+wake_word_enabled: true
+feedback: true
+grid_size: 3
+confirmation_timeout_seconds: 8
+dictation_auto_punctuation: false
