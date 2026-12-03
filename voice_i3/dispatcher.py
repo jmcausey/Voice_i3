@@ -20,16 +20,61 @@ class Dispatcher:
         self.pending_until = 0.0
         self.confirm_timeout = int(settings.get("confirmation_timeout_seconds", 8))
         self.feedback = bool(settings.get("feedback", True))
+        self.speak_unrecognized = bool(settings.get("speak_unrecognized", False))
+        self.speech_cooldown_seconds = float(
+            settings.get("speech_cooldown_seconds", 0.6)
+        )
+        self._speech_process: subprocess.Popen | None = None
+        self._last_speech_end = 0.0
         self._phrase_map = {}
         for name, spec in self.commands.items():
             for phrase in spec.get("phrases", []):
                 self._phrase_map[phrase.lower()] = name
 
+    @property
+    def is_speaking(self) -> bool:
+        """Return whether espeak-ng is active and record when playback ends."""
+        if self._speech_process is None:
+            return False
+        if self._speech_process.poll() is None:
+            return True
+        self._speech_process = None
+        self._last_speech_end = time.monotonic()
+        return False
+
+    @property
+    def audio_suppressed(self) -> bool:
+        """Suppress mic input during TTS and briefly after it finishes."""
+        if self.is_speaking:
+            return True
+        return (
+            self._last_speech_end > 0
+            and time.monotonic() - self._last_speech_end
+            < self.speech_cooldown_seconds
+        )
+
     def say(self, message: str):
         LOG.info("%s", message)
-        if self.feedback:
-            subprocess.Popen(["espeak-ng", message],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if not self.feedback:
+            return
+        # Do not allow overlapping speech processes.
+        if self._speech_process is not None:
+            self._speech_process.terminate()
+            try:
+                self._speech_process.wait(timeout=0.25)
+            except subprocess.TimeoutExpired:
+                self._speech_process.kill()
+                self._speech_process.wait()
+            self._speech_process = None
+        try:
+            self._speech_process = subprocess.Popen(
+                ["espeak-ng", message],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except FileNotFoundError:
+            LOG.exception("espeak-ng is not installed; spoken feedback disabled")
+            self.feedback = False
 
     def set_mode(self, mode: str):
         self.mode = mode
@@ -59,7 +104,9 @@ class Dispatcher:
             return
         name = self._phrase_map.get(phrase)
         if not name:
-            self.say("I did not understand that command")
+            LOG.info("Unrecognized command (not spoken): %s", phrase)
+            if self.speak_unrecognized:
+                self.say("I did not understand that command")
             return
         spec = self.commands[name]
         if spec.get("confirm"):
