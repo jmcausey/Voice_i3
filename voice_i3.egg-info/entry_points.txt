@@ -1,0 +1,2 @@
+[console_scripts]
+voice-i3 = voice_i3.daemon:main

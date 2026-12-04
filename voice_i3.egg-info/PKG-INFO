@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: voice-i3
+Version: 0.1.0
+Summary: Offline voice-first desktop control for the i3 window manager
+Requires-Python: >=3.10
+Requires-Dist: vosk>=0.3.45
+Requires-Dist: sounddevice>=0.4.6
+Requires-Dist: PyYAML>=6.0
