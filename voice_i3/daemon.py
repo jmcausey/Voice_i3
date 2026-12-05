@@ -7,12 +7,11 @@ import queue
 import re
 import signal
 import sys
-import time
 from pathlib import Path
 
 import sounddevice as sd
 import yaml
-from vosk import Model, KaldiRecognizer
+from vosk import KaldiRecognizer, Model
 
 from .dispatcher import Dispatcher
 from .events import RecognitionEventServer
@@ -60,20 +59,31 @@ def resolve_input_device(settings: dict) -> int | None:
             matches[0][1]["name"],
         )
     index, selected = matches[0]
-    LOG.info("Selected microphone: %s (current PortAudio index %d)",
-             selected["name"], index)
+    LOG.info(
+        "Selected microphone: %s (current PortAudio index %d)",
+        selected["name"],
+        index,
+    )
     return index
 
 
 class VoiceDaemon:
     def __init__(self, settings_path: str, commands_path: str):
-        self.settings = yaml.safe_load(Path(settings_path).read_text())
-        self.command_config = yaml.safe_load(Path(commands_path).read_text())
+        self.settings = yaml.safe_load(Path(settings_path).read_text()) or {}
+        self.command_config = yaml.safe_load(Path(commands_path).read_text()) or {}
+        if not isinstance(self.settings, dict):
+            raise ValueError("Settings YAML must contain a mapping")
+        if not isinstance(self.command_config, dict):
+            raise ValueError("Commands YAML must contain a mapping")
+        if not isinstance(self.command_config.get("commands", {}), dict):
+            raise ValueError("The commands.yaml 'commands' value must be a mapping")
+
         model_path = Path(self.settings["model_path"])
         if not model_path.exists():
             raise FileNotFoundError(
                 f"Vosk model not found: {model_path}. Run ./install.sh or set model_path."
             )
+
         self.model = Model(str(model_path))
         self.sample_rate = int(self.settings.get("sample_rate", 16000))
         self.audio_queue: queue.Queue[bytes] = queue.Queue(maxsize=40)
@@ -84,6 +94,10 @@ class VoiceDaemon:
         self.wake_enabled = bool(self.settings.get("wake_word_enabled", True))
         self.awake = not self.wake_enabled
         self.events = RecognitionEventServer()
+
+    def stop(self, *_args):
+        """Request a clean shutdown; safe to use as a signal handler."""
+        self.running = False
 
     def audio_callback(self, indata, frames, time_info, status):
         if status:
@@ -110,16 +124,22 @@ class VoiceDaemon:
         phrase = normalize(raw)
         if not phrase:
             return
+
         LOG.info("Heard: %s", phrase)
         self.events.publish(
             text=raw.strip(),
             normalized=phrase,
             mode=self.dispatcher.mode,
-        ) 
+        )
 
         if self.dispatcher.mode == "dictation":
-            if phrase in {"stop dictation", "end dictation", "command mode",
-                          "computer stop dictation", "computer command mode"}:
+            if phrase in {
+                "stop dictation",
+                "end dictation",
+                "command mode",
+                "computer stop dictation",
+                "computer command mode",
+            }:
                 self.dispatcher.set_mode("command")
                 return
             self.dispatcher.type_text(raw.strip())
@@ -130,6 +150,7 @@ class VoiceDaemon:
             self.dispatcher.set_mode("command")
             self.dispatcher.say("Listening")
             return
+
         if self.dispatcher.mode == "sleep":
             return
 
@@ -147,19 +168,23 @@ class VoiceDaemon:
             return
 
         if self.dispatcher.grid_active:
-            match = re.search(r"\b(?:grid )?([1-9])\b", phrase)
-            words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-                     "six": 6, "seven": 7, "eight": 8, "nine": 9}
+            match = re.search(r"\\b(?:grid )?([1-9])\\b", phrase)
+            words = {
+                "one": 1, "two": 2, "three": 3,
+                "four": 4, "five": 5, "six": 6,
+                "seven": 7, "eight": 8, "nine": 9,
+            }
             if match:
                 self.dispatcher.select_grid(int(match.group(1)))
                 return
             for word, number in words.items():
-                if re.search(rf"\b(?:grid )?{word}\b", phrase):
+                if re.search(rf"\\b(?:grid )?{word}\\b", phrase):
                     self.dispatcher.select_grid(number)
                     return
+
         self.dispatcher.dispatch(phrase)
 
-        def run(self):
+    def run(self):
         device = resolve_input_device(self.settings)
 
         LOG.info(
@@ -168,7 +193,6 @@ class VoiceDaemon:
         )
 
         self.events.start()
-
         try:
             with sd.RawInputStream(
                 samplerate=self.sample_rate,
@@ -185,8 +209,6 @@ class VoiceDaemon:
                         self.dispatcher.expire_confirmation()
                         continue
 
-                    # Ignore and flush audio captured while espeak-ng is
-                    # speaking, plus the short acoustic tail afterward.
                     if self.dispatcher.audio_suppressed:
                         self._discard_audio()
                         continue
@@ -196,7 +218,6 @@ class VoiceDaemon:
                         self.handle_text(result.get("text", ""))
                     else:
                         self.dispatcher.expire_confirmation()
-
         finally:
             self.events.stop()
 
@@ -207,10 +228,12 @@ def main():
     parser.add_argument("--commands", default="config/commands.yaml")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
+
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
+
     try:
         app = VoiceDaemon(args.config, args.commands)
         signal.signal(signal.SIGINT, app.stop)
