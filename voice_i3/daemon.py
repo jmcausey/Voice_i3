@@ -168,7 +168,7 @@ class VoiceDaemon:
             return
 
         if self.dispatcher.grid_active:
-            match = re.search(r"\\b(?:grid )?([1-9])\\b", phrase)
+            match = re.search(r"\b(?:grid )?([1-9])\b", phrase)
             words = {
                 "one": 1, "two": 2, "three": 3,
                 "four": 4, "five": 5, "six": 6,
@@ -178,7 +178,7 @@ class VoiceDaemon:
                 self.dispatcher.select_grid(int(match.group(1)))
                 return
             for word, number in words.items():
-                if re.search(rf"\\b(?:grid )?{word}\\b", phrase):
+                if re.search(rf"\b(?:grid )?{word}\b", phrase):
                     self.dispatcher.select_grid(number)
                     return
 
