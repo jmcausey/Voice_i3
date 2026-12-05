@@ -95,24 +95,54 @@ keyboard action is restricted to the documented key allowlist. Application comma
 must be argv arrays, for example `command: ["firefox"]`; shell strings are
 not executed. Add your own phrases and actions without changing the engine.
 
-## Start automatically
+## Start automatically with systemd
 
-Edit `systemd/voice-i3.service` so `WorkingDirectory` points to the project
-directory, then install it as a user service:
+The included unit assumes the project directory is `~/Voice_i3`. If yours is
+elsewhere, update the paths in `systemd/voice-i3.service` first.
+
+Install the unit:
 
 ```bash
 mkdir -p ~/.config/systemd/user
 cp systemd/voice-i3.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now voice-i3.service
+systemctl --user disable --now voice-i3.service 2>/dev/null || true
 ```
 
-The user service needs the graphical session's `DISPLAY` and `XAUTHORITY`.
-If it starts before those are available, start it from i3 config instead:
+Start it from the i3 session so the user service manager receives the correct
+X11 environment. Add this once to `~/.config/i3/config`:
 
 ```i3
-exec --no-startup-id /absolute/path/to/voice-i3/.venv/bin/voice-i3 --config /absolute/path/to/voice-i3/config/settings.yaml --commands /absolute/path/to/voice-i3/config/commands.yaml
+exec --no-startup-id sh -c 'systemctl --user import-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP; systemctl --user start voice-i3.service'
 ```
+
+Do not also add a direct `voice-i3` launch command to i3; systemd owns the
+process and restarts it after failures. Check it with:
+
+```bash
+systemctl --user status voice-i3.service
+journalctl --user -u voice-i3.service -f
+```
+
+## Recognition monitor
+
+The daemon exposes completed recognition results over a per-user Unix socket.
+The monitor is read-only and does not open the microphone or start another
+recognizer. After installing or updating the package and restarting the daemon,
+run this in another terminal:
+
+```bash
+.venv/bin/voice-i3-monitor
+```
+
+Use JSON Lines for scripts and pipelines:
+
+```bash
+.venv/bin/voice-i3-monitor --json
+.venv/bin/voice-i3-monitor --json | jq -r '.text'
+```
+
+Press Ctrl+C to disconnect the monitor; the background daemon keeps running.
 
 ## Troubleshooting
 
