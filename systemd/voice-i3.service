@@ -4,10 +4,10 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/voice-i3
-ExecStart=%h/voice-i3/.venv/bin/voice-i3 --config config/settings.yaml --commands config/commands.yaml
+WorkingDirectory=%h/Voice_i3
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/Voice_i3/.venv/bin/voice-i3 --config config/settings.yaml --commands config/commands.yaml
 Restart=on-failure
-RestartSec=3
+RestartSec=5
 
-[Install]
-WantedBy=default.target
+# The i3 session imports DISPLAY/XAUTHORITY and starts this user service.
