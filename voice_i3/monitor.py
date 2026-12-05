@@ -40,6 +40,9 @@ def main():
             file=sys.stderr,
         )
         return 1
+    except OSError as exc:
+        print(f"Cannot connect to Voice-i3 event socket: {exc}", file=sys.stderr)
+        return 1
 
     print("Connected to Voice-i3. Press Ctrl+C to disconnect.\n", file=sys.stderr)
 
