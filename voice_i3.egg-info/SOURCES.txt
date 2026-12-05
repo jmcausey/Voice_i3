@@ -4,7 +4,9 @@ tests/test_config.py
 voice_i3/__init__.py
 voice_i3/daemon.py
 voice_i3/dispatcher.py
+voice_i3/events.py
 voice_i3/grid_overlay.py
+voice_i3/monitor.py
 voice_i3/pointer.py
 voice_i3.egg-info/PKG-INFO
 voice_i3.egg-info/SOURCES.txt

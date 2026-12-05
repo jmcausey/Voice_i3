@@ -15,6 +15,7 @@ import yaml
 from vosk import Model, KaldiRecognizer
 
 from .dispatcher import Dispatcher
+from .events import RecognitionEventServer
 
 LOG = logging.getLogger("voice_i3")
 
@@ -82,6 +83,7 @@ class VoiceDaemon:
         self.wake_word = normalize(self.settings.get("wake_word", "computer"))
         self.wake_enabled = bool(self.settings.get("wake_word_enabled", True))
         self.awake = not self.wake_enabled
+        self.events = RecognitionEventServer()
 
     def audio_callback(self, indata, frames, time_info, status):
         if status:
@@ -109,6 +111,11 @@ class VoiceDaemon:
         if not phrase:
             return
         LOG.info("Heard: %s", phrase)
+        self.events.publish(
+            text=raw.strip(),
+            normalized=phrase,
+            mode=self.dispatcher.mode,
+        ) 
 
         if self.dispatcher.mode == "dictation":
             if phrase in {"stop dictation", "end dictation", "command mode",
@@ -152,35 +159,46 @@ class VoiceDaemon:
                     return
         self.dispatcher.dispatch(phrase)
 
-    def run(self):
+        def run(self):
         device = resolve_input_device(self.settings)
-        LOG.info("Voice-i3 listening; wake phrase: %s",
-                 self.wake_word if self.wake_enabled else "disabled")
-        with sd.RawInputStream(
-            samplerate=self.sample_rate, blocksize=8000, device=device,
-            dtype="int16", channels=1, callback=self.audio_callback,
-        ):
-            while self.running:
-                try:
-                    data = self.audio_queue.get(timeout=0.1)
-                except queue.Empty:
-                    self.dispatcher.expire_confirmation()
-                    continue
 
-                # Ignore and flush all audio captured while espeak-ng is talking,
-                # plus a short acoustic tail after playback stops.
-                if self.dispatcher.audio_suppressed:
-                    self._discard_audio()
-                    continue
+        LOG.info(
+            "Voice-i3 listening; wake phrase: %s",
+            self.wake_word if self.wake_enabled else "disabled",
+        )
 
-                if self.recognizer.AcceptWaveform(data):
-                    result = json.loads(self.recognizer.Result())
-                    self.handle_text(result.get("text", ""))
-                else:
-                    self.dispatcher.expire_confirmation()
+        self.events.start()
 
-    def stop(self, *_):
-        self.running = False
+        try:
+            with sd.RawInputStream(
+                samplerate=self.sample_rate,
+                blocksize=8000,
+                device=device,
+                dtype="int16",
+                channels=1,
+                callback=self.audio_callback,
+            ):
+                while self.running:
+                    try:
+                        data = self.audio_queue.get(timeout=0.1)
+                    except queue.Empty:
+                        self.dispatcher.expire_confirmation()
+                        continue
+
+                    # Ignore and flush audio captured while espeak-ng is
+                    # speaking, plus the short acoustic tail afterward.
+                    if self.dispatcher.audio_suppressed:
+                        self._discard_audio()
+                        continue
+
+                    if self.recognizer.AcceptWaveform(data):
+                        result = json.loads(self.recognizer.Result())
+                        self.handle_text(result.get("text", ""))
+                    else:
+                        self.dispatcher.expire_confirmation()
+
+        finally:
+            self.events.stop()
 
 
 def main():

@@ -11,6 +11,7 @@ dependencies = ["vosk>=0.3.45", "sounddevice>=0.4.6", "PyYAML>=6.0"]
 
 [project.scripts]
 voice-i3 = "voice_i3.daemon:main"
+voice-i3-monitor = "voice_i3.monitor:main"
 
 [tool.setuptools.packages.find]
 include = ["voice_i3*"]
